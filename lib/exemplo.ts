@@ -23,8 +23,8 @@ const LIVROS: [titulo: string, autor: string, genero: string, ano: number, exemp
 export async function criarExemplo() {
   const como = async (id: string) => (await buscarSessao(await abrirSessao(id)))!
   const gestor = await como((await criarEscola({ escola: 'Escola Técnica Modelo', nome: 'Gustavo Prado', email: 'gestor@exemplo.br', senha })).usuarioId)
-  const novo = async (nome: string, email: string, papel: Papel) => como((await criarUsuario(gestor, { nome, email, senha, papel }, false)).id)
-  const bib = await novo('Otávio Braga', 'biblioteca@exemplo.br', 'bibliotecario')
+  const bib = await como((await criarUsuario(gestor, { nome: 'Otávio Braga', email: 'biblioteca@exemplo.br', senha, papel: 'bibliotecario' }, false)).id)
+  const novo = async (nome: string, email: string, papel: Papel) => como((await criarUsuario(bib, { nome, email, senha, papel }, false)).id)
   const alunos: Sessao[] = []
   for (const [i, nome] of ['Beatriz Nunes', 'Caio Ferreira', 'Lara Pinheiro', 'Davi Moura', 'Yasmin Alves'].entries()) alunos.push(await novo(nome, `aluna${i + 1}@exemplo.br`, 'aluno'))
 

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest'
 import { scryptSync } from 'node:crypto'
-import { app } from '../lib/config.ts'
+import { app, CADASTRO } from '../lib/config.ts'
 import { abrirSessao, buscarSessao, conferirCadastro, criarEscola, criarUsuario, entrar, listarAparelhos, redefinirSenha, sairDosOutros, trocarSenha, type Sessao } from '../lib/contas.ts'
 import { consultar, usarBancoDeTeste, type Banco } from '../lib/db.ts'
 import { migrar } from '../lib/migrar.ts'
@@ -11,7 +11,10 @@ const senha = 'cajueiro-na-praia'
 const rede = (r: string) => ({ rede: r, aparelho: 'Chrome em Windows' })
 const errar = (email = 'g@t.br', r = 'A') => entrar({ email, senha: 'errada' }, rede(r)).then(() => 200, (e) => e.status)
 
-beforeAll(async () => { b = await usarBancoDeTeste(); await migrar(b); id = (await criarEscola({ escola: 'Um', nome: 'Gil', email: 'g@t.br', senha })).usuarioId })
+let adm: Sessao
+beforeAll(async () => { b = await usarBancoDeTeste(); await migrar(b); id = (await criarEscola({ escola: 'Um', nome: 'Gil', email: 'g@t.br', senha })).usuarioId
+  adm = (await buscarSessao(await abrirSessao((await criarUsuario((await buscarSessao(await abrirSessao(id)))!, { nome: 'Adm', email: 'adm@t.br', senha, papel: CADASTRO }, false)).id)))!
+})
 beforeEach(() => consultar('delete from tentativas_login'))
 afterAll(() => b.fechar())
 
@@ -92,33 +95,30 @@ test('recusa senha fraca e aceita frase', () => {
   for (const s of ['cajueiro-na-praia', 'helena-gosta-de-pequi', 'secretaria-exemplo', 'biblioteca-exemplo']) expect(senhaFraca(s, ['Helena Matos']), s).toBeNull()
 })
 
-test('quem recebe a senha do gestor precisa trocar no primeiro acesso', async () => {
-  const gestor = (await buscarSessao(await abrirSessao(id)))!
-  const u = await criarUsuario(gestor, { nome: 'Nova Pessoa', email: 'nova@t.br', senha: 'mangueira-da-rua', papel: app.papeis[1] })
+test('quem recebe uma senha pronta precisa trocar no primeiro acesso', async () => {
+  const u = await criarUsuario(adm, { nome: 'Nova Pessoa', email: 'nova@t.br', senha: 'mangueira-da-rua', papel: 'professor' })
   const s = (await buscarSessao(await abrirSessao(u.id)))!
   expect(s.trocarSenha).toBe(true)
   expect((await buscarSessao(await trocarSenha(s, { atual: 'mangueira-da-rua', nova: 'girassol-azul' })))?.trocarSenha).toBe(false)
 })
 
-test('o gestor gera senha nova: a antiga e as sessões caem, o bloqueio some e a troca é obrigatória', async () => {
-  const gestor = (await buscarSessao(await abrirSessao(id)))!
-  const u = await criarUsuario(gestor, { nome: 'Esquecida', email: 'esqueci@t.br', senha: 'mangueira-da-rua', papel: app.papeis[1] }, false)
+test('gerar senha nova: a antiga e as sessões caem, o bloqueio some e a troca é obrigatória', async () => {
+  const u = await criarUsuario(adm, { nome: 'Esquecida', email: 'esqueci@t.br', senha: 'mangueira-da-rua', papel: 'professor' }, false)
   const aberta = await abrirSessao(u.id)
   for (let i = 0; i < 6; i++) await errar('esqueci@t.br')
   expect(await errar('esqueci@t.br')).toBe(429)
-  const { senha: nova } = await redefinirSenha(gestor, u.id)
+  const { senha: nova } = await redefinirSenha(adm, u.id)
   expect(await buscarSessao(aberta)).toBeNull()
   await expect(entrar({ email: 'esqueci@t.br', senha: 'mangueira-da-rua' }, rede('A'))).rejects.toMatchObject({ status: 401 })
   expect((await buscarSessao(await entrar({ email: 'esqueci@t.br', senha: nova }, rede('A'))))?.trocarSenha).toBe(true)
 })
 
 test('não gera senha para si mesmo, para outra escola nem para conta de teste', async () => {
-  const gestor = (await buscarSessao(await abrirSessao(id)))!
   const fora = await criarEscola({ escola: 'Fora', nome: 'Outro', email: 'fora@t.br', senha })
-  await expect(redefinirSenha(gestor, id)).rejects.toMatchObject({ status: 422 })
-  await expect(redefinirSenha(gestor, fora.usuarioId)).rejects.toMatchObject({ status: 404 })
-  const demo = await criarUsuario(gestor, { nome: 'Teste', email: app.exemplo[0].email, senha, papel: app.papeis[1] }, false)
+  await expect(redefinirSenha(adm, adm.usuarioId)).rejects.toMatchObject({ status: 422 })
+  await expect(redefinirSenha(adm, fora.usuarioId)).rejects.toMatchObject({ status: 404 })
+  const demo = await criarUsuario(adm, { nome: 'Teste', email: app.exemplo[0].email, senha, papel: 'professor' }, false)
   process.env.DEMO = '1'
-  await expect(redefinirSenha(gestor, demo.id).finally(() => { delete process.env.DEMO })).rejects.toMatchObject({ status: 403 })
+  await expect(redefinirSenha(adm, demo.id).finally(() => { delete process.env.DEMO })).rejects.toMatchObject({ status: 403 })
   await expect(entrar({ email: 'fora@t.br', senha })).resolves.toBeTruthy()
 })

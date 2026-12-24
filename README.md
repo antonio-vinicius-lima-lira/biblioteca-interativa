@@ -12,7 +12,8 @@ Projeto de portfólio de Antônio Vinicius Lima Lira, inspirado na rotina de uma
 
 - **Leitor:** busca, reserva, renova, avalia, responde ao quiz e soma pontos.
 - **Professor:** também cria perguntas para o quiz.
-- **Bibliotecário:** cadastra livros, empresta e recebe devoluções no balcão.
+- **Bibliotecário:** cadastra livros, empresta e recebe devoluções no balcão e cria as contas dos leitores.
+- **Gestor:** acompanha tudo e não altera nada. A exceção é a conta do bibliotecário: ele cria a primeira e pode gerar senha ou bloquear.
 - O acervo de exemplo tem 12 obras brasileiras em domínio público, várias de autores maranhenses.
 
 É um SaaS: cada escola cria a própria conta, tem um plano com limite e só enxerga os próprios dados. A cobrança do plano pago ainda não foi implementada.
@@ -36,7 +37,7 @@ Para recomeçar do zero, pare o sistema e apague a pasta `.dados`.
 npm test
 ```
 
-São 27 testes, que rodam em um PostgreSQL de verdade: embutido no computador e versão 16 no GitHub Actions.
+São 31 testes, que rodam em um PostgreSQL de verdade: embutido no computador e versão 16 no GitHub Actions.
 
 ## Como foi organizado
 

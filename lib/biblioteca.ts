@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { EQUIPE } from './config.ts'
+import { CADASTRO } from './config.ts'
 import { conferirLimite, texto, type Sessao } from './contas.ts'
 import { banco, consultar, type Conexao } from './db.ts'
 import { ErroHttp, naoEncontrado, proibido } from './erros.ts'
@@ -86,7 +86,7 @@ export async function devolver(s: Sessao, id: string) {
 export async function renovar(s: Sessao, id: string) {
   const [e] = await consultar('select leitor_id, livro_id, renovado, devolver_ate < hoje() atrasado from emprestimos where escola_id = $1 and id = $2 and devolvido_em is null', [s.escolaId, id])
   if (!e) throw naoEncontrado('Empréstimo')
-  if (e.leitor_id !== s.usuarioId && !EQUIPE.includes(s.papel)) throw proibido()
+  if (e.leitor_id !== s.usuarioId && s.papel !== CADASTRO) throw proibido()
   if (e.atrasado) throw new ErroHttp(422, 'Livro atrasado não pode ser renovado')
   const [ok] = await consultar(
     `update emprestimos set devolver_ate = hoje() + $2::int, renovado = true where id = $1 and not renovado and devolvido_em is null

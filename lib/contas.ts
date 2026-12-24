@@ -1,7 +1,7 @@
 import { z } from 'zod'
-import { app, type Papel } from './config.ts'
+import { app, CADASTRO, type Papel } from './config.ts'
 import { banco, consultar, type Conexao } from './db.ts'
-import { ErroHttp, naoEncontrado } from './erros.ts'
+import { ErroHttp, naoEncontrado, proibido } from './erros.ts'
 import { LOCAL, tentar, type Origem } from './limite.ts'
 import { conferirSenha, gerarHash, hashAntigo, hashToken, novoToken, senhaFraca, senhaInicial } from './senha.ts'
 
@@ -108,9 +108,23 @@ export async function sairDosOutros(s: Sessao, token: string) {
 export const fecharSessao = (token: string) => consultar('delete from sessoes where token_hash = $1', [hashToken(token)])
 
 export const listarUsuarios = (s: Sessao) =>
-  consultar('select id, nome, email, papel, ativo from usuarios where escola_id = $1 order by nome', [s.escolaId])
+  consultar<{ id: string; nome: string; email: string; papel: Papel; ativo: boolean }>('select id, nome, email, papel, ativo from usuarios where escola_id = $1 order by nome', [s.escolaId])
+
+export const temCadastro = async (s: Sessao) =>
+  (await consultar('select 1 from usuarios where escola_id = $1 and papel = $2 and ativo limit 1', [s.escolaId, CADASTRO])).length > 0
+
+/** O bibliotecário cuida de todas as contas. O gestor só mexe na conta do bibliotecário, para a escola não ficar trancada. */
+async function conferirConta(s: Sessao, id: string, papelDoAlvo?: string) {
+  if (s.papel !== CADASTRO && s.papel !== 'gestor') throw proibido()
+  const papel = papelDoAlvo ?? (await consultar<{ papel: string }>('select papel from usuarios where escola_id = $1 and id = $2', [s.escolaId, id]))[0]?.papel
+  if (!papel) throw naoEncontrado('Usuário')
+  if (s.papel === 'gestor' && papel !== CADASTRO) throw new ErroHttp(403, 'O gestor acompanha, mas não altera. Peça ao bibliotecário.')
+  return papel
+}
 
 export async function criarUsuario(s: Sessao, d: z.infer<typeof novoUsuario>, trocar = true) {
+  await conferirConta(s, '', d.papel)
+  if (s.papel === 'gestor' && await temCadastro(s)) throw new ErroHttp(403, 'A escola já tem bibliotecário. Peça a ele para criar as contas.')
   exigirSenhaForte(d.senha, [d.nome, d.email])
   const [u] = await consultar<{ id: string }>(
     'insert into usuarios (escola_id, nome, email, senha_hash, papel, trocar_senha) values ($1, $2, $3, $4, $5, $6) returning id',
@@ -127,6 +141,8 @@ async function protegerDemo(id: string) {
 
 export async function mudarAcesso(s: Sessao, id: string, ativo: boolean) {
   if (id === s.usuarioId) throw new ErroHttp(422, 'Você não pode bloquear o próprio acesso')
+  const papel = await conferirConta(s, id)
+  if (papel === 'gestor') throw new ErroHttp(403, 'A conta do gestor não pode ser bloqueada')
   await protegerDemo(id)
   const [u] = await consultar('update usuarios set ativo = $3 where escola_id = $1 and id = $2 returning id', [s.escolaId, id, ativo])
   if (!u) throw naoEncontrado('Usuário')
@@ -141,9 +157,10 @@ export async function conferirLimite(c: Conexao, s: Sessao, tabela: 'turmas' | '
   if (n >= p.limite) throw new ErroHttp(402, `O plano ${p.nome} vai até ${p.limite} ${tabela}`)
 }
 
-/** O gestor gera uma senha para quem esqueceu. Ela volta só nesta resposta e vale até o próximo acesso, quando a pessoa cria a dela. */
+/** Gera uma senha para quem esqueceu. Ela volta só nesta resposta e vale até o próximo acesso, quando a pessoa cria a dela. */
 export async function redefinirSenha(s: Sessao, id: string): Promise<{ senha: string }> {
   if (id === s.usuarioId) throw new ErroHttp(422, 'Troque a própria senha em “Minha senha”')
+  await conferirConta(s, id)
   await protegerDemo(id)
   const senha = senhaInicial()
   const [u] = await consultar<{ email: string }>(

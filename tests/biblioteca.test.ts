@@ -12,7 +12,7 @@ const pegar = (l: string, s: Sessao) => emprestar(bib, { livro: l, leitor: s.usu
 beforeAll(async () => {
   b = await usarBancoDeTeste(); await migrar(b)
   const nova = async (email: string) => como((await criarEscola({ escola: 'E', nome: 'G', email, senha: 'senha-forte' })).usuarioId)
-  bib = await nova('a@t.br'); outra = await nova('b@t.br')
+  bib = await como((await criarUsuario(await nova('a@t.br'), { nome: 'Bib', email: 'bib@t.br', senha: 'senha-forte', papel: 'bibliotecario' })).id); outra = await nova('b@t.br')
 })
 afterAll(() => b.fechar())
 
