@@ -36,7 +36,7 @@ Para recomeçar do zero, pare o sistema e apague a pasta `.dados`.
 npm test
 ```
 
-São 25 testes, que rodam em um PostgreSQL de verdade: embutido no computador e versão 16 no GitHub Actions.
+São 27 testes, que rodam em um PostgreSQL de verdade: embutido no computador e versão 16 no GitHub Actions.
 
 ## Como foi organizado
 
@@ -63,6 +63,7 @@ Todas pedem login e recebem JSON.
 | GET, POST | `/api/emprestimos` |
 | PATCH, DELETE | `/api/emprestimos/:id` |
 | GET, POST | `/api/usuarios` |
+| POST | `/api/usuarios/:id/senha` |
 
 ## Decisões
 
