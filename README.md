@@ -37,7 +37,7 @@ Para recomeçar do zero, pare o sistema e apague a pasta `.dados`.
 npm test
 ```
 
-São 31 testes, que rodam em um PostgreSQL de verdade: embutido no computador e versão 16 no GitHub Actions.
+São 39 testes, que rodam em um PostgreSQL de verdade: embutido no computador e versão 16 no GitHub Actions.
 
 ## Como foi organizado
 
@@ -45,6 +45,7 @@ São 31 testes, que rodam em um PostgreSQL de verdade: embutido no computador e 
 |---|---|
 | `db/` | Tabelas e índices em SQL, aplicados em ordem por `lib/migrar.ts` |
 | `lib/biblioteca.ts` | Regras do sistema e consultas SQL |
+| `lib/editar.ts` | Corrigir e apagar livro, pergunta, avaliação, empréstimo e conta |
 | `lib/contas.ts` | Escolas, usuários, login e limite do plano |
 | `lib/web.ts` | Sessão, permissão, validação e erros de todas as rotas |
 | `app/api/` | Rotas da API |
@@ -57,19 +58,23 @@ Todas pedem login e recebem JSON.
 | Método | Rota |
 |---|---|
 | GET, POST | `/api/livros?busca=&genero=` |
+| PATCH, DELETE | `/api/livros/:id` |
 | POST, DELETE | `/api/livros/:id/reserva` |
-| PUT | `/api/livros/:id/avaliacao` |
+| PUT, DELETE | `/api/livros/:id/avaliacao` |
 | GET, POST | `/api/livros/:id/perguntas` |
-| POST | `/api/perguntas/:id` |
+| POST, PATCH, DELETE | `/api/perguntas/:id` |
 | GET, POST | `/api/emprestimos` |
 | PATCH, DELETE | `/api/emprestimos/:id` |
+| DELETE | `/api/emprestimos/:id/desfazer` |
 | GET, POST | `/api/usuarios` |
+| PUT, PATCH | `/api/usuarios/:id` |
 | POST | `/api/usuarios/:id/senha` |
 
 ## Decisões
 
 - **Busca em português no próprio PostgreSQL** (`tsvector` com índice GIN), sem depender de acento.
 - **A fila de reserva vale no balcão:** só empresta se sobrar exemplar depois de separar um para cada pessoa que chegou antes.
+- **Livro emprestado não pode ser apagado**, e a tela avisa antes o que some junto. Corrigir a resposta certa do quiz refaz os acertos.
 - **O mesmo exemplar não sai duas vezes**, mesmo com dois atendentes ao mesmo tempo.
 - **A resposta certa do quiz só sai do servidor depois que a pessoa responde.**
 - **Uma escola não acessa dados da outra.** As consultas filtram pela escola da sessão, e chaves estrangeiras compostas (`escola_id, id`) ligam os cadastros principais, então o banco recusa misturas nelas.

@@ -4,7 +4,7 @@ import { useState } from 'react'
 import type { Pergunta } from '../lib/biblioteca.ts'
 
 export function Quiz({ perguntas, soOlhar = false }: { perguntas: Pergunta[]; soOlhar?: boolean }) {
-  return <ol className="quiz">{perguntas.map((p) => <Questao key={p.id} p={p} soOlhar={soOlhar} />)}</ol>
+  return <ol className="quiz">{perguntas.map((p) => <Questao key={JSON.stringify([p.id, p.enunciado, p.opcoes, p.correta])} p={p} soOlhar={soOlhar} />)}</ol>
 }
 
 function Questao({ p, soOlhar }: { p: Pergunta; soOlhar: boolean }) {

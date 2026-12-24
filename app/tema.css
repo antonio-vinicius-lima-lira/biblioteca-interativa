@@ -11,3 +11,7 @@
 .opiniao { border-left: 3px solid #f2c14e; padding-left: 1rem } .estrelas { color: #97690a } .estrelas i { color: #d0c8d6; font-style: normal } .eu td { background: #fdf3d6 } .form.grade { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); align-items: end }
 @media (max-width: 760px) { .inicio { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto } .inicio section { padding: 2.5rem 1.2rem 1rem } .estante { zoom: .62; padding: 0 1rem } .livro { grid-template-columns: minmax(0, 1fr) } .capa.grande { width: 150px } .acervo { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
 .topo .quem a { color: #fff }
+.editar { background: var(--papel); border: 1px solid var(--linha); border-radius: var(--raio); padding: .8rem 1rem; max-width: 620px } .editar summary, .corrigir summary { cursor: pointer; font-weight: 600; color: var(--cor) } .editar[open] > summary { margin-bottom: 1rem } .editar .form + * { margin-top: 1rem } .editar article + article { border-top: 1px solid var(--linha); padding-top: 1rem }
+.corrigir summary { font-size: .85rem } .corrigir .form { min-width: 150px; margin-top: .5rem }
+button.perigo { background: #a3261b; border-color: #a3261b; color: #fff } button.perigo:hover { background: #82190f } button.leve.perigo { background: none; color: #a3261b } button.leve.perigo:hover { background: #fbe9e7 } button.perigo:disabled { opacity: .5 }
+.confirmar { display: grid; gap: .7rem; justify-items: start; max-width: 420px } .opiniao .acao { margin-top: .4rem }

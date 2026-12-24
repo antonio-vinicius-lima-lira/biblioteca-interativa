@@ -114,9 +114,9 @@ export async function avaliar(s: Sessao, livro: string, d: z.infer<typeof novaAv
 /** Nome curto: a escola toda vê avaliações e ranking. */
 const CURTO = `split_part(u.nome, ' ', 1) || case when position(' ' in u.nome) > 0 then ' ' || left(split_part(u.nome, ' ', 2), 1) || '.' else '' end`
 
-export const listarAvaliacoes = (s: Sessao, livro: string) => consultar<{ leitor: string; meu: boolean; estrelas: number; comentario: string }>(
-  `select ${CURTO} leitor, a.leitor_id = $3 meu, a.estrelas, a.comentario from avaliacoes a join usuarios u on u.id = a.leitor_id
-    where a.escola_id = $1 and a.livro_id = $2 order by a.criada_em desc limit 50`, [s.escolaId, livro, s.usuarioId])
+export const listarAvaliacoes = (s: Sessao, livro: string) => consultar<{ leitorId: string | null; leitor: string; meu: boolean; estrelas: number; comentario: string }>(
+  `select ${CURTO} leitor, case when a.leitor_id = $3 or $4 then a.leitor_id end "leitorId", a.leitor_id = $3 meu, a.estrelas, a.comentario from avaliacoes a join usuarios u on u.id = a.leitor_id
+    where a.escola_id = $1 and a.livro_id = $2 order by a.criada_em desc limit 50`, [s.escolaId, livro, s.usuarioId, s.papel === CADASTRO])
 
 export async function criarPergunta(s: Sessao, livro: string, d: z.infer<typeof novaPergunta>) {
   await buscarLivro(s, livro)
@@ -144,9 +144,9 @@ export async function responder(s: Sessao, pergunta: string, escolha: number) {
   return { acertou: r.acertou as boolean, correta: p.correta }
 }
 
-export interface Emprestimo { id: string; livroId: string; titulo: string; leitor: string; devolver_ate: string; atrasado: boolean; renovado: boolean }
+export interface Emprestimo { id: string; livroId: string; titulo: string; leitor: string; devolver_ate: string; atrasado: boolean; renovado: boolean; hoje: boolean }
 export const emprestimosAbertos = (s: Sessao, leitor?: string) => consultar<Emprestimo>(
-  `select e.id, l.id "livroId", l.titulo, u.nome leitor, e.devolver_ate, e.devolver_ate < hoje() atrasado, e.renovado
+  `select e.id, l.id "livroId", l.titulo, u.nome leitor, e.devolver_ate, e.devolver_ate < hoje() atrasado, e.renovado, e.retirado_em = hoje() hoje
      from emprestimos e join livros l on l.id = e.livro_id join usuarios u on u.id = e.leitor_id
     where e.escola_id = $1 and e.devolvido_em is null and ($2::uuid is null or e.leitor_id = $2::uuid) order by e.devolver_ate`, [s.escolaId, leitor ?? null])
 
