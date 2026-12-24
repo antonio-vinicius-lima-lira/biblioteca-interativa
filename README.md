@@ -36,7 +36,7 @@ Para recomeçar do zero, pare o sistema e apague a pasta `.dados`.
 npm test
 ```
 
-São 13 testes, que rodam em um PostgreSQL de verdade: embutido no computador e versão 16 no GitHub Actions.
+São 25 testes, que rodam em um PostgreSQL de verdade: embutido no computador e versão 16 no GitHub Actions.
 
 ## Como foi organizado
 
@@ -71,7 +71,9 @@ Todas pedem login e recebem JSON.
 - **O mesmo exemplar não sai duas vezes**, mesmo com dois atendentes ao mesmo tempo.
 - **A resposta certa do quiz só sai do servidor depois que a pessoa responde.**
 - **Uma escola não acessa dados da outra.** As consultas filtram pela escola da sessão, e chaves estrangeiras compostas (`escola_id, id`) ligam os cadastros principais, então o banco recusa misturas nelas.
-- **Senha com scrypt, sessão em cookie `HttpOnly`** e só o hash do token no banco. Cinco erros de senha bloqueiam o e-mail por 15 minutos.
+- **Senha com scrypt, sessão em cookie `HttpOnly` com prefixo `__Host-`** e só o hash do token no banco. Sem "manter conectado", a sessão cai com duas horas parada ou ao fechar o navegador.
+- **Limite de tentativas por conta e por rede**, registrado antes de conferir a senha, para pedidos simultâneos não furarem. Errar a senha de alguém não trava a pessoa em outra rede, até 30 erros.
+- **Senhas comuns, com o próprio nome ou com menos de 10 caracteres são recusadas.**
 
 ## Publicar
 
